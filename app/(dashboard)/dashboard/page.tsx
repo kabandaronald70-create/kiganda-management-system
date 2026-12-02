@@ -20,15 +20,16 @@ export default async function DashboardPage({
   const params = await searchParams;
   const showSuccess = params.success === 'true';
 
-  const students = await prisma.student.findMany({
-    where: { isArchived: false },
-    orderBy: { id: 'desc' },
-    take: 5,
-  });
-
-  const totalStudents = await prisma.student.count({
-    where: { isArchived: false },
-  });
+  const [students, totalStudents] = await prisma.$transaction([
+    prisma.student.findMany({
+      where: { isArchived: false },
+      orderBy: { id: 'desc' },
+      take: 5,
+    }),
+    prisma.student.count({
+      where: { isArchived: false },
+    }),
+  ]);
 
   // FIX: Map the Prisma objects to plain objects to prevent hydration errors
   const plainStudents = students.map((s) => ({
