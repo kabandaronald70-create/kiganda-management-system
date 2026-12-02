@@ -49,8 +49,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     async session({ session, token }) {
       if (session.user) {
-        session.user.id = (token.id as string) || '';
-        session.user.role = (token.role as string) || '';
+        session.user.id = token.id ? String(token.id) : '';
+        session.user.role = token.role ? String(token.role) : '';
       }
       return session;
     },
