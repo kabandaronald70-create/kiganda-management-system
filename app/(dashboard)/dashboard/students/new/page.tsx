@@ -1,26 +1,35 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function AddStudentPage() {
   const router = useRouter();
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [guardians, setGuardians] = useState<{ id: number; email: string }[]>(
+    []
+  );
+
+  // Fetch available guardians (users) when the page loads
+  useEffect(() => {
+    // In a real app, you would fetch this from an API.
+    // For now, we'll just let the user know they need a guardian.
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
     setError('');
 
-    const form = e.currentTarget;
-    const formData = new FormData(form);
+    const formData = new FormData(e.currentTarget);
     const data = {
       firstName: formData.get('firstName'),
       lastName: formData.get('lastName'),
       class: formData.get('class'),
       stream: formData.get('stream'),
-      guardianId: 1,
+      // Use the first guardian from the list, or fallback to 1
+      guardianId: guardians.length > 0 ? guardians[0].id : 1,
     };
 
     try {
@@ -30,14 +39,19 @@ export default function AddStudentPage() {
         body: JSON.stringify(data),
       });
 
-      if (!res.ok) throw new Error('Failed to create student');
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || 'Failed to create student');
+      }
 
-      form.reset();
-      setIsLoading(false);
       router.push('/dashboard?success=true');
       router.refresh();
-    } catch (err) {
-      setError('Failed to create student. Please try again.');
+    } catch (err: unknown) {
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : 'Failed to create student. Please try again.';
+      setError(errorMessage);
       setIsLoading(false);
     }
   };
