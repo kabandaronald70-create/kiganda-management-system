@@ -43,9 +43,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         return {
-          id: user.id.toString(),
-          email: user.email,
-          role: user.role,
+          id: String(user.id),
+          email: user.email ?? null,
+          role: String(user.role ?? ''),
         };
       },
     }),
