@@ -31,20 +31,6 @@ export default function RegisterPage() {
               className="mt-1 block w-full border border-gray-300 rounded-md p-2"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Role
-            </label>
-            <select
-              name="role"
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2"
-            >
-              <option value="parent">Parent</option>
-              <option value="teacher">Teacher</option>
-              <option value="admin">Admin</option>
-              <option value="bursar">Bursar</option>
-            </select>
-          </div>
           <button
             type="submit"
             className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700"

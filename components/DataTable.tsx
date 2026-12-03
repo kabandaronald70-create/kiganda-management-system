@@ -1,4 +1,4 @@
-interface Column<T> {
+﻿interface Column<T> {
   key: keyof T;
   header: string;
   render?: (item: T) => React.ReactNode;
@@ -15,9 +15,9 @@ export default function DataTable<T>({ data, columns }: DataTableProps<T>) {
       <table className="min-w-full divide-y divide-gray-200 bg-white text-left text-sm">
         <thead className="bg-gray-50">
           <tr>
-            {columns.map((col) => (
+            {columns.map((col, columnIndex) => (
               <th
-                key={String(col.key)}
+                key={`${String(col.key)}-${columnIndex}`}
                 className="px-6 py-3 font-semibold text-gray-900"
               >
                 {col.header}
@@ -38,8 +38,8 @@ export default function DataTable<T>({ data, columns }: DataTableProps<T>) {
           ) : (
             data.map((item, rowIndex) => (
               <tr key={rowIndex} className="hover:bg-gray-50 transition-colors">
-                {columns.map((col) => (
-                  <td key={String(col.key)} className="px-6 py-4 text-gray-700">
+                {columns.map((col, columnIndex) => (
+                  <td key={`${String(col.key)}-${columnIndex}`} className="px-6 py-4 text-gray-700">
                     {col.render ? col.render(item) : String(item[col.key])}
                   </td>
                 ))}
@@ -51,3 +51,4 @@ export default function DataTable<T>({ data, columns }: DataTableProps<T>) {
     </div>
   );
 }
+

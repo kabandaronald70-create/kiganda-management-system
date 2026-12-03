@@ -1,20 +1,60 @@
-'use client';
+﻿'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+
+interface ParentOption {
+  id: number;
+  email: string;
+}
 
 export default function AddStudentPage() {
   const router = useRouter();
+
+  const [parents, setParents] = useState<ParentOption[]>([]);
+  const [guardianId, setGuardianId] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [guardians, setGuardians] = useState<{ id: number; email: string }[]>(
-    []
-  );
+  const [isLoadingParents, setIsLoadingParents] = useState(true);
 
-  // Fetch available guardians (users) when the page loads
   useEffect(() => {
-    // In a real app, you would fetch this from an API.
-    // For now, we'll just let the user know they need a guardian.
+    let active = true;
+
+    async function loadParents() {
+      try {
+        const response = await fetch('/api/parents', {
+          cache: 'no-store',
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Unable to load parent accounts.');
+        }
+
+        if (active) {
+          setParents(result.parents ?? []);
+        }
+      } catch (err: unknown) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to load parent accounts.'
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoadingParents(false);
+        }
+      }
+    }
+
+    void loadParents();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -22,108 +62,204 @@ export default function AddStudentPage() {
     setIsLoading(true);
     setError('');
 
+    if (!guardianId) {
+      setError('Select the parent or guardian responsible for this student.');
+      setIsLoading(false);
+      return;
+    }
+
     const formData = new FormData(e.currentTarget);
+
     const data = {
       firstName: formData.get('firstName'),
       lastName: formData.get('lastName'),
       class: formData.get('class'),
       stream: formData.get('stream'),
-      // Use the first guardian from the list, or fallback to 1
-      guardianId: guardians.length > 0 ? guardians[0].id : 1,
+      guardianId: Number(guardianId),
     };
 
     try {
-      const res = await fetch('/api/students', {
+      const response = await fetch('/api/students', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
 
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || 'Failed to create student');
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to create student.');
       }
 
       router.push('/dashboard?success=true');
       router.refresh();
     } catch (err: unknown) {
-      const errorMessage =
+      setError(
         err instanceof Error
           ? err.message
-          : 'Failed to create student. Please try again.';
-      setError(errorMessage);
+          : 'Failed to create student. Please try again.'
+      );
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-6 bg-white rounded-lg shadow mt-10">
-      <h1 className="text-2xl font-bold mb-6 text-slate-800">
+    <div className="mx-auto mt-6 w-full max-w-2xl rounded-lg bg-white p-4 shadow sm:mt-10 sm:p-6">
+      <h1 className="mb-2 text-2xl font-bold text-slate-800">
         Add New Student
       </h1>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+      <p className="mb-6 text-sm text-slate-500">
+        Enter the student details and link the student to their registered
+        parent account.
+      </p>
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-medium mb-1">First Name</label>
+            <label
+              htmlFor="firstName"
+              className="mb-1 block text-sm font-medium"
+            >
+              First Name
+            </label>
             <input
+              id="firstName"
               type="text"
               name="firstName"
+              maxLength={100}
               required
-              className="w-full border p-2 rounded"
+              className="w-full rounded border p-2"
             />
           </div>
+
           <div>
-            <label className="block text-sm font-medium mb-1">Last Name</label>
+            <label
+              htmlFor="lastName"
+              className="mb-1 block text-sm font-medium"
+            >
+              Last Name
+            </label>
             <input
+              id="lastName"
               type="text"
               name="lastName"
+              maxLength={100}
               required
-              className="w-full border p-2 rounded"
+              className="w-full rounded border p-2"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-medium mb-1">
-              Class (S1-S6)
+            <label
+              htmlFor="class"
+              className="mb-1 block text-sm font-medium"
+            >
+              Class
             </label>
-            <select name="class" required className="w-full border p-2 rounded">
-              <option value="S1">S1</option>
-              <option value="S2">S2</option>
-              <option value="S3">S3</option>
-              <option value="S4">S4</option>
-              <option value="S5">S5</option>
-              <option value="S6">S6</option>
+            <select
+              id="class"
+              name="class"
+              required
+              className="w-full rounded border p-2"
+              defaultValue="S1"
+            >
+              {['S1', 'S2', 'S3', 'S4', 'S5', 'S6'].map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
             </select>
           </div>
+
           <div>
-            <label className="block text-sm font-medium mb-1">Stream</label>
+            <label
+              htmlFor="stream"
+              className="mb-1 block text-sm font-medium"
+            >
+              Stream
+            </label>
             <input
+              id="stream"
               type="text"
               name="stream"
+              maxLength={50}
               required
-              className="w-full border p-2 rounded"
+              className="w-full rounded border p-2"
               placeholder="e.g. A, B, Science"
             />
           </div>
         </div>
 
-        {error && <p className="text-red-500 text-sm">{error}</p>}
+        <div>
+          <label
+            htmlFor="guardianId"
+            className="mb-1 block text-sm font-medium"
+          >
+            Parent / Guardian
+          </label>
 
-        <div className="flex gap-4 pt-4">
+          <select
+            id="guardianId"
+            name="guardianId"
+            required
+            value={guardianId}
+            onChange={(event) => setGuardianId(event.target.value)}
+            disabled={isLoadingParents || parents.length === 0}
+            className="w-full rounded border p-2 disabled:bg-slate-100"
+          >
+            <option value="">
+              {isLoadingParents
+                ? 'Loading parent accounts...'
+                : parents.length === 0
+                  ? 'No registered parent accounts available'
+                  : 'Select a parent or guardian'}
+            </option>
+
+            {parents.map((parent) => (
+              <option key={parent.id} value={parent.id}>
+                {parent.email}
+              </option>
+            ))}
+          </select>
+
+          <p className="mt-1 text-xs text-slate-500">
+            Only registered parent accounts can be linked to a student.
+          </p>
+
+          {!isLoadingParents && parents.length === 0 && (
+            <p className="mt-2 text-sm text-amber-700">
+              Register a parent account before adding this student.
+            </p>
+          )}
+        </div>
+
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
+
+        <div className="flex flex-col gap-3 pt-2 sm:flex-row">
           <button
             type="submit"
-            disabled={isLoading}
-            className="bg-blue-600 text-white px-6 py-2 rounded font-semibold hover:bg-blue-700 disabled:opacity-50"
+            disabled={
+              isLoading ||
+              isLoadingParents ||
+              parents.length === 0 ||
+              !guardianId
+            }
+            className="rounded bg-blue-600 px-6 py-2 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoading ? 'Saving...' : 'Save Student'}
           </button>
+
           <button
             type="button"
             onClick={() => router.push('/dashboard')}
-            className="border px-6 py-2 rounded font-semibold hover:bg-gray-50"
+            className="rounded border px-6 py-2 font-semibold hover:bg-gray-50"
           >
             Cancel
           </button>

@@ -1,14 +1,35 @@
+﻿import { auth } from '@/auth';
 import Sidebar from '@/components/Sidebar';
+import {
+  AcademicPeriodProvider,
+  AcademicPeriodSelector,
+} from '@/components/AcademicPeriodProvider';
 
-export default function DashboardLayout({
+export const instant = false;
+
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await auth();
+
+  const role = session?.user?.role ?? '';
+
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <Sidebar />
-      <main className="flex-1 p-8">{children}</main>
+      <Sidebar role={role} />
+      <main className="flex-1 p-8">
+        {['admin', 'teacher', 'bursar'].includes(role) ? (
+          <AcademicPeriodProvider>
+            <AcademicPeriodSelector />
+            {children}
+          </AcademicPeriodProvider>
+        ) : (
+          children
+        )}
+      </main>
     </div>
   );
 }
+

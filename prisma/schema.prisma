@@ -8,59 +8,198 @@ datasource db {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  role      String   // admin, teacher, parent, bursar
-  students  Student[]
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  password String
+  role     String // admin, teacher, parent, bursar
+
+  students               Student[]               @relation("StudentGuardian")
+  teacherAssignments     TeacherAssignment[]     @relation("TeacherAssignments")
+  attendanceRecords      Attendance[]            @relation("AttendanceRecordedBy")
+  academicCalendarAudits AcademicCalendarAudit[] @relation("AcademicCalendarAuditActor")
 }
 
 model Student {
-  id         Int          @id @default(autoincrement())
+  id         Int     @id @default(autoincrement())
   firstName  String
   lastName   String
-  class      String       // S1-S6
+  class      String
   stream     String
   guardianId Int
-  guardian   User         @relation(fields: [guardianId], references: [id])
+  isArchived Boolean @default(false)
+
+  guardian   User         @relation("StudentGuardian", fields: [guardianId], references: [id])
   marks      Mark[]
   attendance Attendance[]
   fees       FeePayment[]
-  isArchived Boolean      @default(false) // <-- ADD THIS LINE
+
+  @@index([class, stream, isArchived])
+  @@index([guardianId])
+}
+
+model TeacherAssignment {
+  id        Int      @id @default(autoincrement())
+  teacherId Int
+  class     String
+  stream    String
+  subject   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  teacher     User         @relation("TeacherAssignments", fields: [teacherId], references: [id], onDelete: Restrict)
+  assessments Assessment[]
+
+  @@unique([teacherId, class, stream, subject])
+  @@index([teacherId])
+  @@index([class, stream, subject])
+}
+
+model Assessment {
+  id             Int      @id @default(autoincrement())
+  assignmentId   Int
+  gradingScaleId Int
+  name           String
+  term           String
+  academicYear   Int
+  maxScore       Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  assignment   TeacherAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  gradingScale GradingScale      @relation(fields: [gradingScaleId], references: [id], onDelete: Restrict)
+  marks        Mark[]
+
+  @@unique([assignmentId, name, term, academicYear])
+  @@index([assignmentId, academicYear, term])
+  @@index([gradingScaleId])
+}
+
+model GradingScale {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  gradeBands  GradeBand[]
+  assessments Assessment[]
+}
+
+model GradeBand {
+  id             Int     @id @default(autoincrement())
+  gradingScaleId Int
+  grade          String
+  minimumPercent Decimal @db.Decimal(5, 2)
+  maximumPercent Decimal @db.Decimal(5, 2)
+  remark         String
+
+  gradingScale GradingScale @relation(fields: [gradingScaleId], references: [id], onDelete: Cascade)
+
+  @@unique([gradingScaleId, grade])
+  @@index([gradingScaleId])
 }
 
 model Mark {
-  id           Int     @id @default(autoincrement())
+  id           Int    @id @default(autoincrement())
   studentId    Int
-  student      Student @relation(fields: [studentId], references: [id])
+  assessmentId Int?
   subject      String
   term         String
   academicYear Int
   score        Int
   grade        String
+
+  student    Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  assessment Assessment? @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
+
+  @@unique([assessmentId, studentId])
+  @@index([studentId, academicYear, term])
 }
 
 model Attendance {
-  id        Int      @id @default(autoincrement())
-  studentId Int
-  student   Student  @relation(fields: [studentId], references: [id])
-  date      DateTime
-  status    String   // present, absent
+  id           Int      @id @default(autoincrement())
+  studentId    Int
+  date         DateTime
+  status       String
+  recordedById Int?
+
+  student    Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  recordedBy User?   @relation("AttendanceRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([date])
+  @@index([recordedById])
 }
 
 model FeePayment {
-  id             Int      @id @default(autoincrement())
+  id             Int           @id @default(autoincrement())
   studentId      Int
-  student        Student  @relation(fields: [studentId], references: [id])
-  amount         Float
+  student        Student       @relation(fields: [studentId], references: [id])
+  assessmentId   Int
+  assessment     FeeAssessment @relation(fields: [assessmentId], references: [id])
+  amount         Decimal       @db.Decimal(12, 2)
   date           DateTime
-  receiptNumber  String   @unique
-  idempotencyKey String?  @unique
+  receiptNumber  String        @unique
+  idempotencyKey String?       @unique
+
+  @@index([studentId, date])
+  @@index([assessmentId])
 }
 
 model FeeAssessment {
-  id        Int    @id @default(autoincrement())
-  class     String
-  term      String
-  amountDue Float
+  id           Int          @id @default(autoincrement())
+  class        String
+  term         String
+  academicYear Int
+  amountDue    Decimal      @db.Decimal(12, 2)
+  payments     FeePayment[]
+
+  @@unique([class, term, academicYear])
+}
+
+model AcademicYear {
+  id        Int      @id @default(autoincrement())
+  year      Int      @unique
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  isCurrent Boolean  @default(false)
+  isClosed  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  terms AcademicTerm[]
+
+  @@index([isCurrent])
+}
+
+model AcademicTerm {
+  id             Int      @id @default(autoincrement())
+  academicYearId Int
+  termNumber     Int
+  startDate      DateTime @db.Date
+  endDate        DateTime @db.Date
+  isActive       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+
+  @@unique([academicYearId, termNumber])
+  @@index([academicYearId, startDate, endDate])
+  @@index([isActive])
+}
+
+model AcademicCalendarAudit {
+  id         Int      @id @default(autoincrement())
+  actorId    Int
+  action     String
+  entityType String
+  entityId   Int
+  oldValues  Json?
+  newValues  Json?
+  createdAt  DateTime @default(now())
+
+  actor User @relation("AcademicCalendarAuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
 }

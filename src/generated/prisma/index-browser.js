@@ -137,9 +137,49 @@ exports.Prisma.StudentScalarFieldEnum = {
   isArchived: 'isArchived'
 };
 
+exports.Prisma.TeacherAssignmentScalarFieldEnum = {
+  id: 'id',
+  teacherId: 'teacherId',
+  class: 'class',
+  stream: 'stream',
+  subject: 'subject',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AssessmentScalarFieldEnum = {
+  id: 'id',
+  assignmentId: 'assignmentId',
+  gradingScaleId: 'gradingScaleId',
+  name: 'name',
+  term: 'term',
+  academicYear: 'academicYear',
+  maxScore: 'maxScore',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.GradingScaleScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  description: 'description',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.GradeBandScalarFieldEnum = {
+  id: 'id',
+  gradingScaleId: 'gradingScaleId',
+  grade: 'grade',
+  minimumPercent: 'minimumPercent',
+  maximumPercent: 'maximumPercent',
+  remark: 'remark'
+};
+
 exports.Prisma.MarkScalarFieldEnum = {
   id: 'id',
   studentId: 'studentId',
+  assessmentId: 'assessmentId',
   subject: 'subject',
   term: 'term',
   academicYear: 'academicYear',
@@ -151,12 +191,14 @@ exports.Prisma.AttendanceScalarFieldEnum = {
   id: 'id',
   studentId: 'studentId',
   date: 'date',
-  status: 'status'
+  status: 'status',
+  recordedById: 'recordedById'
 };
 
 exports.Prisma.FeePaymentScalarFieldEnum = {
   id: 'id',
   studentId: 'studentId',
+  assessmentId: 'assessmentId',
   amount: 'amount',
   date: 'date',
   receiptNumber: 'receiptNumber',
@@ -167,12 +209,51 @@ exports.Prisma.FeeAssessmentScalarFieldEnum = {
   id: 'id',
   class: 'class',
   term: 'term',
+  academicYear: 'academicYear',
   amountDue: 'amountDue'
+};
+
+exports.Prisma.AcademicYearScalarFieldEnum = {
+  id: 'id',
+  year: 'year',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  isCurrent: 'isCurrent',
+  isClosed: 'isClosed',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AcademicTermScalarFieldEnum = {
+  id: 'id',
+  academicYearId: 'academicYearId',
+  termNumber: 'termNumber',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AcademicCalendarAuditScalarFieldEnum = {
+  id: 'id',
+  actorId: 'actorId',
+  action: 'action',
+  entityType: 'entityType',
+  entityId: 'entityId',
+  oldValues: 'oldValues',
+  newValues: 'newValues',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
+};
+
+exports.Prisma.NullableJsonNullValueInput = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull
 };
 
 exports.Prisma.QueryMode = {
@@ -185,14 +266,27 @@ exports.Prisma.NullsOrder = {
   last: 'last'
 };
 
+exports.Prisma.JsonNullValueFilter = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull,
+  AnyNull: Prisma.AnyNull
+};
+
 
 exports.Prisma.ModelName = {
   User: 'User',
   Student: 'Student',
+  TeacherAssignment: 'TeacherAssignment',
+  Assessment: 'Assessment',
+  GradingScale: 'GradingScale',
+  GradeBand: 'GradeBand',
   Mark: 'Mark',
   Attendance: 'Attendance',
   FeePayment: 'FeePayment',
-  FeeAssessment: 'FeeAssessment'
+  FeeAssessment: 'FeeAssessment',
+  AcademicYear: 'AcademicYear',
+  AcademicTerm: 'AcademicTerm',
+  AcademicCalendarAudit: 'AcademicCalendarAudit'
 };
 
 /**
