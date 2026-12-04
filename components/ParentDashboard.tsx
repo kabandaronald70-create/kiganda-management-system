@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 
@@ -105,6 +105,24 @@ export default function ParentDashboard() {
     };
   }, []);
 
+  // Scroll only after the selected dashboard section has been rendered.
+  useEffect(() => {
+    if (loading || error) return;
+
+    const targetId = window.location.hash.slice(1);
+
+    if (!targetId) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(targetId)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedSection, loading, error]);
+
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
@@ -182,7 +200,7 @@ export default function ParentDashboard() {
 
   if (children.length === 0) {
     return (
-      <div className="space-y-6">
+      <div id={selectedSection} className="space-y-6 scroll-mt-6">
         <div>
           <h1 className="text-3xl font-bold text-slate-800">
             Parent Dashboard
@@ -487,3 +505,4 @@ export default function ParentDashboard() {
     </div>
   );
 }
+

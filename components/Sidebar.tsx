@@ -114,7 +114,31 @@ export default function Sidebar({ role }: SidebarProps) {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    onClick={() => setIsOpen(false)}
+                    onClick={(event) => {
+                      setIsOpen(false);
+
+                      const [linkPath, linkHash] = link.href.split('#');
+
+                      if (
+                        normalizedRole !== 'parent' ||
+                        !linkHash ||
+                        pathname !== linkPath
+                      ) {
+                        return;
+                      }
+
+                      event.preventDefault();
+
+                      if (window.location.hash === `#${linkHash}`) {
+                        document.getElementById(linkHash)?.scrollIntoView({
+                          behavior: 'smooth',
+                          block: 'start',
+                        });
+                        return;
+                      }
+
+                      window.location.hash = linkHash;
+                    }}
                     className={`block px-4 py-2 rounded transition-colors ${
                       isActive
                         ? 'bg-blue-600 font-semibold'

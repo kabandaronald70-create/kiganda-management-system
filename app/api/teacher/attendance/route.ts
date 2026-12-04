@@ -235,6 +235,15 @@ export async function GET(request: Request) {
     }
 
     const selectedDate = attendanceDate(requestedDate);
+    const selectedTerm = await prisma.academicTerm.findFirst({
+      where: {
+        startDate: { lte: selectedDate },
+        endDate: { gte: selectedDate },
+      },
+      orderBy: { startDate: 'desc' },
+      select: { startDate: true },
+    });
+    const termStartDate = selectedTerm?.startDate ?? selectedDate;
 
     const students = await prisma.student.findMany({
       where: {
@@ -264,6 +273,38 @@ export async function GET(request: Request) {
       },
     });
 
+    const termCountsByStudent = new Map<
+      number,
+      Record<AttendanceStatus, number>
+    >(
+      students.map((student) => [
+        student.id,
+        { Present: 0, Absent: 0, Late: 0, Excused: 0 },
+      ])
+    );
+
+    const termAttendance = students.length
+      ? await prisma.attendance.groupBy({
+          by: ['studentId', 'status'],
+          where: {
+            studentId: { in: students.map((student) => student.id) },
+            date: {
+              gte: termStartDate,
+              lte: selectedDate,
+            },
+          },
+          _count: { _all: true },
+        })
+      : [];
+
+    for (const attendance of termAttendance) {
+      const studentCounts = termCountsByStudent.get(attendance.studentId);
+
+      if (studentCounts && isAttendanceStatus(attendance.status)) {
+        studentCounts[attendance.status] = attendance._count._all;
+      }
+    }
+
     const records = students.map((student) => ({
       id: student.id,
       firstName: student.firstName,
@@ -271,6 +312,12 @@ export async function GET(request: Request) {
       attendanceId: student.attendance[0]?.id ?? null,
       status: student.attendance[0]?.status ?? null,
       recordedById: student.attendance[0]?.recordedById ?? null,
+      termCounts: termCountsByStudent.get(student.id) ?? {
+        Present: 0,
+        Absent: 0,
+        Late: 0,
+        Excused: 0,
+      },
     }));
 
     const recordedCount = records.filter(

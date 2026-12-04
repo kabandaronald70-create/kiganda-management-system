@@ -17,7 +17,7 @@ async function getActiveAcademicPeriod(
 ) {
   // Must run inside the same transaction that writes the academic record.
   await transaction.$queryRaw`
-    SELECT pg_advisory_xact_lock(${ACADEMIC_CALENDAR_LOCK_ID})
+    SELECT pg_advisory_xact_lock(${ACADEMIC_CALENDAR_LOCK_ID})::text
   `;
 
   const configuredYearCount = await transaction.academicYear.count();

@@ -15,7 +15,10 @@ interface AttendanceStudent {
   attendanceId: number | null;
   status: string | null;
   recordedById: number | null;
+  termCounts: Record<AttendanceStatus, number>;
 }
+
+type AttendanceStatus = 'Present' | 'Absent' | 'Late' | 'Excused';
 
 interface AttendanceResponse {
   date: string;
@@ -48,6 +51,19 @@ interface AttendanceManagerProps {
 }
 
 const STATUS_OPTIONS = ['Present', 'Absent', 'Late', 'Excused'];
+
+const TERM_STATUS_CARDS: {
+  status: AttendanceStatus;
+  style: string;
+}[] = [
+  {
+    status: 'Present',
+    style: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  },
+  { status: 'Absent', style: 'border-red-200 bg-red-50 text-red-800' },
+  { status: 'Late', style: 'border-amber-200 bg-amber-50 text-amber-800' },
+  { status: 'Excused', style: 'border-blue-200 bg-blue-50 text-blue-800' },
+];
 
 export default function AttendanceManager({
   role,
@@ -567,6 +583,9 @@ export default function AttendanceManager({
                           Action
                         </th>
                       )}
+                      <th className="px-3 py-3 font-semibold text-gray-700">
+                        Term to date
+                      </th>
                     </tr>
                   </thead>
 
@@ -646,6 +665,24 @@ export default function AttendanceManager({
                             </button>
                           </td>
                         )}
+
+                        <td className="px-3 py-3">
+                          <div className="grid min-w-32 grid-cols-2 gap-1 sm:min-w-[17rem] sm:grid-cols-4">
+                            {TERM_STATUS_CARDS.map((card) => (
+                              <div
+                                key={card.status}
+                                className={`min-w-0 rounded-md border px-1.5 py-1 text-center ${card.style}`}
+                              >
+                                <span className="block text-xs font-bold leading-tight">
+                                  {student.termCounts[card.status]}
+                                </span>
+                                <span className="block truncate text-[10px] font-medium">
+                                  {card.status}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

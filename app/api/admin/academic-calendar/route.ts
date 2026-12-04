@@ -482,7 +482,7 @@ export async function PUT(request: Request) {
       // Serialize calendar edits with activation and database integrity triggers.
       // Acquire the lock before reading isClosed to prevent stale-state updates.
       await transaction.$queryRaw`
-        SELECT pg_advisory_xact_lock(741852963)
+        SELECT pg_advisory_xact_lock(741852963)::text
       `;
 
       const existingYear = await transaction.academicYear.findUnique({

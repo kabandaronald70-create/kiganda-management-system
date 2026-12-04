@@ -66,10 +66,12 @@ interface SaveResponse {
 
 interface AcademicMarksManagerProps {
   assessmentId: number;
+  role: 'admin' | 'teacher';
 }
 
 export default function AcademicMarksManager({
   assessmentId,
+  role,
 }: AcademicMarksManagerProps) {
   const [data, setData] = useState<MarksResponse | null>(null);
   const [scores, setScores] = useState<Record<number, string>>({});
@@ -163,7 +165,7 @@ export default function AcademicMarksManager({
   }
 
   async function saveStudentMark(student: Student) {
-    if (!data) return;
+    if (!data || role !== 'teacher') return;
 
     if (calendarLoading || calendarError) {
       setError('Unable to verify the academic calendar. Please refresh and try again.');
@@ -280,6 +282,7 @@ export default function AcademicMarksManager({
   const { assessment, students, marksEntered, total } = data;
 
   const isAssessmentEditable =
+    role === 'teacher' &&
     !calendarLoading &&
     !calendarError &&
     (
@@ -348,7 +351,7 @@ export default function AcademicMarksManager({
         </p>
       </section>
 
-      {calendarError && (
+      {role === 'teacher' && calendarError && (
         <div
           role="alert"
           className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
@@ -358,13 +361,22 @@ export default function AcademicMarksManager({
         </div>
       )}
 
-      {!calendarError && !isAssessmentEditable && (
+      {role === 'teacher' && !calendarError && !isAssessmentEditable && (
         <div
           role="status"
           className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
         >
           This assessment belongs to a historical or inactive academic period.
           Student marks can be viewed, but cannot be created or changed.
+        </div>
+      )}
+
+      {role === 'admin' && (
+        <div
+          role="status"
+          className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800"
+        >
+          View-only access. Only teachers can create or update student marks.
         </div>
       )}
 
@@ -393,7 +405,9 @@ export default function AcademicMarksManager({
               Student Marks
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              Enter a score from 0 to {assessment.maxScore}.
+              {role === 'teacher'
+                ? `Enter a score from 0 to ${assessment.maxScore}.`
+                : 'Review recorded scores and calculated results.'}
             </p>
           </div>
 
@@ -435,9 +449,11 @@ export default function AcademicMarksManager({
                   <th className="px-4 py-3 font-semibold text-gray-700">
                     Remark
                   </th>
-                  <th className="px-4 py-3 font-semibold text-gray-700">
-                    Action
-                  </th>
+                  {role === 'teacher' && (
+                    <th className="px-4 py-3 font-semibold text-gray-700">
+                      Action
+                    </th>
+                  )}
                 </tr>
               </thead>
 
@@ -459,24 +475,28 @@ export default function AcademicMarksManager({
                       </td>
 
                       <td className="px-4 py-4">
-                        <input
-                          type="number"
-                          min="0"
-                          max={assessment.maxScore}
-                          step="1"
-                          value={scores[student.id] ?? ''}
-                          onChange={(event) => {
-                            setScores((current) => ({
-                              ...current,
-                              [student.id]: event.target.value,
-                            }));
-                            setError('');
-                            setSuccess('');
-                          }}
-                          disabled={!isAssessmentEditable || isSaving}
-                          aria-label={`Score for ${student.firstName} ${student.lastName}`}
-                          className="w-24 rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none disabled:bg-gray-100"
-                        />
+                        {role === 'teacher' ? (
+                          <input
+                            type="number"
+                            min="0"
+                            max={assessment.maxScore}
+                            step="1"
+                            value={scores[student.id] ?? ''}
+                            onChange={(event) => {
+                              setScores((current) => ({
+                                ...current,
+                                [student.id]: event.target.value,
+                              }));
+                              setError('');
+                              setSuccess('');
+                            }}
+                            disabled={!isAssessmentEditable || isSaving}
+                            aria-label={`Score for ${student.firstName} ${student.lastName}`}
+                            className="w-24 rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none disabled:bg-gray-100"
+                          />
+                        ) : (
+                          student.mark?.score ?? '--'
+                        )}
                       </td>
 
                       <td className="px-4 py-4 text-gray-700">
@@ -497,28 +517,30 @@ export default function AcademicMarksManager({
                         {preview?.remark ?? '--'}
                       </td>
 
-                      <td className="px-4 py-4">
-                        <div className="space-y-1">
-                          <button
-                            type="button"
-                            onClick={() => void saveStudentMark(student)}
-                            disabled={!isAssessmentEditable || isSaving}
-                            className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                          >
-                            {isSaving
-                              ? 'Saving...'
-                              : student.mark
-                                ? 'Update'
-                                : 'Save'}
-                          </button>
+                      {role === 'teacher' && (
+                        <td className="px-4 py-4">
+                          <div className="space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => void saveStudentMark(student)}
+                              disabled={!isAssessmentEditable || isSaving}
+                              className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                            >
+                              {isSaving
+                                ? 'Saving...'
+                                : student.mark
+                                  ? 'Update'
+                                  : 'Save'}
+                            </button>
 
-                          {student.mark && (
-                            <p className="text-xs text-emerald-700">
-                              Mark recorded
-                            </p>
-                          )}
-                        </div>
-                      </td>
+                            {student.mark && (
+                              <p className="text-xs text-emerald-700">
+                                Mark recorded
+                              </p>
+                            )}
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

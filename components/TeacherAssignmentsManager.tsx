@@ -38,8 +38,12 @@ export default function TeacherAssignmentsManager({
   const [teacherId, setTeacherId] = useState('');
   const [classKey, setClassKey] = useState('');
   const [subject, setSubject] = useState('');
+  const [editingAssignment, setEditingAssignment] =
+    useState<Assignment | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [deletingAssignmentId, setDeletingAssignmentId] =
+    useState<number | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -112,9 +116,94 @@ export default function TeacherAssignmentsManager({
     };
   }, []);
 
-  const selectedClass = availableClasses.find(
+  const assignmentClasses =
+    editingAssignment &&
+    !availableClasses.some(
+      (item) =>
+        item.class === editingAssignment.class &&
+        item.stream === editingAssignment.stream
+    )
+      ? [
+          ...availableClasses,
+          {
+            class: editingAssignment.class,
+            stream: editingAssignment.stream,
+            activeStudentCount: editingAssignment.activeStudentCount,
+          },
+        ]
+      : availableClasses;
+
+  const selectedClass = assignmentClasses.find(
     (item) => `${item.class}|${item.stream}` === classKey
   );
+
+  function startEditing(assignment: Assignment) {
+    setEditingAssignment(assignment);
+    setTeacherId(String(assignment.teacherId));
+    setClassKey(`${assignment.class}|${assignment.stream}`);
+    setSubject(assignment.subject);
+    setError('');
+    setSuccess('');
+    document
+      .getElementById('teacher-assignment-form')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function cancelEditing() {
+    setEditingAssignment(null);
+    setTeacherId('');
+    setClassKey('');
+    setSubject('');
+    setError('');
+  }
+
+  async function deleteAssignment(assignment: Assignment) {
+    if (assignment.assessmentCount > 0) {
+      setError(
+        'This assignment cannot be deleted because academic assessments use it.'
+      );
+      return;
+    }
+
+    if (
+      !window.confirm(
+        `Delete ${assignment.teacher.email}'s ${assignment.subject} assignment for ${assignment.class} - ${assignment.stream}?`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingAssignmentId(assignment.id);
+    setError('');
+    setSuccess('');
+
+    try {
+      const response = await fetch(
+        `/api/teacher/assignments?id=${assignment.id}`,
+        { method: 'DELETE' }
+      );
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to delete assignment.');
+      }
+
+      if (editingAssignment?.id === assignment.id) {
+        cancelEditing();
+      }
+
+      setSuccess(data.message || 'Teacher assignment deleted successfully.');
+      await loadAssignments();
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'An unexpected error occurred while deleting the assignment.'
+      );
+    } finally {
+      setDeletingAssignmentId(null);
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,11 +219,12 @@ export default function TeacherAssignmentsManager({
 
     try {
       const response = await fetch('/api/teacher/assignments', {
-        method: 'POST',
+        method: editingAssignment ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          ...(editingAssignment ? { id: editingAssignment.id } : {}),
           teacherId: Number(teacherId),
           class: selectedClass.class,
           stream: selectedClass.stream,
@@ -148,7 +238,11 @@ export default function TeacherAssignmentsManager({
         throw new Error(data.error || 'Failed to create assignment.');
       }
 
-      setSuccess(data.message || 'Assignment created successfully.');
+      setSuccess(
+        data.message ||
+          `Assignment ${editingAssignment ? 'updated' : 'created'} successfully.`
+      );
+      setEditingAssignment(null);
       setTeacherId('');
       setClassKey('');
       setSubject('');
@@ -167,10 +261,15 @@ export default function TeacherAssignmentsManager({
 
   return (
     <div className="space-y-8">
-      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      <section
+        id="teacher-assignment-form"
+        className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
+      >
         <div className="mb-6">
           <h2 className="text-xl font-bold text-slate-800">
-            Create Teacher Assignment
+            {editingAssignment
+              ? 'Edit Teacher Assignment'
+              : 'Create Teacher Assignment'}
           </h2>
           <p className="mt-1 text-sm text-gray-500">
             Select a teacher and assign a subject to an available class
@@ -184,7 +283,7 @@ export default function TeacherAssignmentsManager({
           </div>
         )}
 
-        {availableClasses.length === 0 && (
+        {assignmentClasses.length === 0 && (
           <div className="mb-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
             No classes with active students are available for assignment.
           </div>
@@ -205,7 +304,7 @@ export default function TeacherAssignmentsManager({
                 value={teacherId}
                 onChange={(event) => setTeacherId(event.target.value)}
                 required
-                disabled={teachers.length === 0 || isSaving}
+                disabled={teachers.length === 0 || isSaving || deletingAssignmentId !== null}
                 className="w-full rounded-lg border border-gray-300 bg-white p-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               >
                 <option value="">Select teacher</option>
@@ -230,11 +329,11 @@ export default function TeacherAssignmentsManager({
                 value={classKey}
                 onChange={(event) => setClassKey(event.target.value)}
                 required
-                disabled={availableClasses.length === 0 || isSaving}
+                disabled={assignmentClasses.length === 0 || isSaving || deletingAssignmentId !== null}
                 className="w-full rounded-lg border border-gray-300 bg-white p-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               >
                 <option value="">Select class and stream</option>
-                {availableClasses.map((item) => (
+                {assignmentClasses.map((item) => (
                   <option
                     key={`${item.class}|${item.stream}`}
                     value={`${item.class}|${item.stream}`}
@@ -263,7 +362,7 @@ export default function TeacherAssignmentsManager({
               placeholder="e.g. Mathematics, English, Biology"
               maxLength={100}
               required
-              disabled={isSaving}
+              disabled={isSaving || deletingAssignmentId !== null}
               className="w-full rounded-lg border border-gray-300 p-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </div>
@@ -298,12 +397,29 @@ export default function TeacherAssignmentsManager({
             disabled={
               isSaving ||
               teachers.length === 0 ||
-              availableClasses.length === 0
+              assignmentClasses.length === 0 ||
+              deletingAssignmentId !== null
             }
             className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSaving ? 'Creating Assignment...' : 'Create Assignment'}
+            {isSaving
+              ? editingAssignment
+                ? 'Saving Changes...'
+                : 'Creating Assignment...'
+              : editingAssignment
+                ? 'Save Changes'
+                : 'Create Assignment'}
           </button>
+          {editingAssignment && (
+            <button
+              type="button"
+              onClick={cancelEditing}
+              disabled={isSaving}
+              className="ml-3 rounded-lg border border-gray-300 px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-gray-50 disabled:opacity-50"
+            >
+              Cancel Edit
+            </button>
+          )}
         </form>
       </section>
 
@@ -354,6 +470,7 @@ export default function TeacherAssignmentsManager({
                     'Subject',
                     'Active Students',
                     'Assessments',
+                    'Actions',
                   ].map((heading) => (
                     <th
                       key={heading}
@@ -385,6 +502,42 @@ export default function TeacherAssignmentsManager({
                     </td>
                     <td className="px-5 py-4 text-gray-700">
                       {assignment.assessmentCount}
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startEditing(assignment)}
+                          disabled={isSaving || deletingAssignmentId !== null}
+                          className="rounded-md border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteAssignment(assignment)}
+                          disabled={
+                            assignment.assessmentCount > 0 ||
+                            isSaving ||
+                            deletingAssignmentId !== null
+                          }
+                          title={
+                            assignment.assessmentCount > 0
+                              ? 'Cannot delete an assignment used by academic assessments.'
+                              : undefined
+                          }
+                          className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {deletingAssignmentId === assignment.id
+                            ? 'Deleting...'
+                            : 'Delete'}
+                        </button>
+                        {assignment.assessmentCount > 0 && (
+                          <span className="self-center text-xs text-gray-500">
+                            Assessments linked
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

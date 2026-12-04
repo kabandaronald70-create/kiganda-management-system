@@ -25,6 +25,8 @@ export default async function AcademicAssessmentsPage() {
     redirect('/dashboard');
   }
 
+  const dashboardRole = role === 'admin' ? 'admin' : 'teacher';
+
   return (
     <div className="space-y-8">
       <div>
@@ -32,11 +34,13 @@ export default async function AcademicAssessmentsPage() {
           Academic Assessments
         </h1>
         <p className="mt-2 text-slate-500">
-          Create and manage subject assessments and configure the grading scale used to calculate student results.
+          {dashboardRole === 'admin'
+            ? 'Review subject assessments and student mark-entry progress.'
+            : 'Create subject assessments and manage student marks for your assigned classes.'}
         </p>
       </div>
 
-      <AcademicAssessmentManager />
+      <AcademicAssessmentManager role={dashboardRole} />
     </div>
   );
 }

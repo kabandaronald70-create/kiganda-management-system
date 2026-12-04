@@ -35,7 +35,13 @@ interface Assessment {
   createdAt: string;
 }
 
-export default function AcademicAssessmentManager() {
+interface AcademicAssessmentManagerProps {
+  role: 'admin' | 'teacher';
+}
+
+export default function AcademicAssessmentManager({
+  role,
+}: AcademicAssessmentManagerProps) {
   const currentYear = new Date().getFullYear();
 
   const [assignments, setAssignments] = useState<Assignment[]>([]);
@@ -69,49 +75,51 @@ export default function AcademicAssessmentManager() {
     setError('');
 
     try {
-      const [assignmentResponse, scaleResponse] = await Promise.all([
-        fetch('/api/teacher/assignments', { cache: 'no-store' }),
-        fetch('/api/teacher/grading-scales', { cache: 'no-store' }),
-      ]);
+      if (role === 'teacher') {
+        const [assignmentResponse, scaleResponse] = await Promise.all([
+          fetch('/api/teacher/assignments', { cache: 'no-store' }),
+          fetch('/api/teacher/grading-scales', { cache: 'no-store' }),
+        ]);
 
-      const [assignmentData, scaleData] = await Promise.all([
-        assignmentResponse.json(),
-        scaleResponse.json(),
-      ]);
+        const [assignmentData, scaleData] = await Promise.all([
+          assignmentResponse.json(),
+          scaleResponse.json(),
+        ]);
 
-      if (!assignmentResponse.ok) {
-        throw new Error(
-          assignmentData.error || 'Failed to load teacher assignments.'
+        if (!assignmentResponse.ok) {
+          throw new Error(
+            assignmentData.error || 'Failed to load teacher assignments.'
+          );
+        }
+
+        if (!scaleResponse.ok) {
+          throw new Error(
+            scaleData.error || 'Failed to load grading scales.'
+          );
+        }
+
+        const nextAssignments: Assignment[] = assignmentData.assignments ?? [];
+        const nextScales: GradingScale[] = scaleData.gradingScales ?? [];
+
+        setAssignments(nextAssignments);
+        setGradingScales(nextScales);
+
+        setAssignmentId((current) =>
+          nextAssignments.some((item) => String(item.id) === current)
+            ? current
+            : nextAssignments.length > 0
+              ? String(nextAssignments[0].id)
+              : ''
+        );
+
+        setGradingScaleId((current) =>
+          nextScales.some((item) => String(item.id) === current)
+            ? current
+            : nextScales.length > 0
+              ? String(nextScales[0].id)
+              : ''
         );
       }
-
-      if (!scaleResponse.ok) {
-        throw new Error(
-          scaleData.error || 'Failed to load grading scales.'
-        );
-      }
-
-      const nextAssignments: Assignment[] = assignmentData.assignments ?? [];
-      const nextScales: GradingScale[] = scaleData.gradingScales ?? [];
-
-      setAssignments(nextAssignments);
-      setGradingScales(nextScales);
-
-      setAssignmentId((current) =>
-        nextAssignments.some((item) => String(item.id) === current)
-          ? current
-          : nextAssignments.length > 0
-            ? String(nextAssignments[0].id)
-            : ''
-      );
-
-      setGradingScaleId((current) =>
-        nextScales.some((item) => String(item.id) === current)
-          ? current
-          : nextScales.length > 0
-            ? String(nextScales[0].id)
-            : ''
-      );
 
       if (calendar?.configured && selectedAcademicYear === null) {
         setAssessments([]);
@@ -158,7 +166,7 @@ export default function AcademicAssessmentManager() {
     } finally {
       setLoading(false);
     }
-  }, [calendar, selectedAcademicYear, selectedTerm]);
+  }, [calendar, role, selectedAcademicYear, selectedTerm]);
 
   useEffect(() => {
     if (calendarLoading || calendarError) {
@@ -274,6 +282,7 @@ export default function AcademicAssessmentManager() {
   }
 
   const canCreate =
+    role === 'teacher' &&
     !calendarError &&
     assignments.length > 0 &&
     gradingScales.length > 0 &&
@@ -288,7 +297,8 @@ export default function AcademicAssessmentManager() {
     );
   return (
     <div className="space-y-8">
-      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      {role === 'teacher' && (
+        <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="mb-6">
           <h2 className="text-xl font-bold text-slate-800">
             Create Academic Assessment
@@ -460,7 +470,18 @@ export default function AcademicAssessmentManager() {
             {submitting ? 'Creating Assessment...' : 'Create Assessment'}
           </button>
         </form>
-      </section>
+        </section>
+      )}
+
+      {role === 'admin' && (
+        <div
+          role="status"
+          className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800"
+        >
+          You have view-only access to academic assessments. Only teachers can
+          create assessments or enter and update student marks.
+        </div>
+      )}
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -539,7 +560,7 @@ export default function AcademicAssessmentManager() {
                             href={`/dashboard/assessments/${assessment.id}/marks`}
                             className="inline-block rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
                           >
-                            Manage Marks
+                            {role === 'teacher' ? 'Manage Marks' : 'View Marks'}
                           </a>
                         </div>
                       </div>

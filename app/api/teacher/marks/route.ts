@@ -298,6 +298,13 @@ async function saveMark(
       return user.error;
     }
 
+    if (user.role !== 'teacher') {
+      return NextResponse.json(
+        { error: 'Only teachers can create or update student marks.' },
+        { status: 403 }
+      );
+    }
+
     let body: unknown;
 
     try {

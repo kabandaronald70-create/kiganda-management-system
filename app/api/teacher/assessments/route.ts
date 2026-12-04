@@ -217,9 +217,9 @@ export async function POST(request: Request) {
 
     const role = String(session.user.role ?? '').trim().toLowerCase();
 
-    if (!['admin', 'teacher'].includes(role)) {
+    if (role !== 'teacher') {
       return NextResponse.json(
-        { error: 'You are not authorised to create academic assessments.' },
+        { error: 'Only teachers can create academic assessments.' },
         { status: 403 }
       );
     }

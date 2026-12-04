@@ -35,6 +35,8 @@ export default async function AcademicMarksPage({
     redirect('/dashboard');
   }
 
+  const dashboardRole = role === 'admin' ? 'admin' : 'teacher';
+
   const { id } = await params;
   const assessmentId = Number(id);
 
@@ -56,15 +58,20 @@ export default async function AcademicMarksPage({
         </a>
 
         <h1 className="mt-4 text-3xl font-bold text-slate-800">
-          Student Marks Entry
+          {dashboardRole === 'admin' ? 'Student Marks' : 'Student Marks Entry'}
         </h1>
 
         <p className="mt-2 text-slate-500">
-          Record and manage student marks. Grades and remarks are calculated automatically.
+          {dashboardRole === 'admin'
+            ? 'Review recorded student marks, grades and remarks.'
+            : 'Record and manage student marks. Grades and remarks are calculated automatically.'}
         </p>
       </div>
 
-      <AcademicMarksManager assessmentId={assessmentId} />
+      <AcademicMarksManager
+        assessmentId={assessmentId}
+        role={dashboardRole}
+      />
     </div>
   );
 }

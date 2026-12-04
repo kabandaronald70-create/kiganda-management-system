@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       // Serialize calendar transitions with the same lock used by
       // the academic calendar database integrity triggers.
       await transaction.$queryRaw`
-        SELECT pg_advisory_xact_lock(741852963)
+        SELECT pg_advisory_xact_lock(741852963)::text
       `;
 
       const targetYear = await transaction.academicYear.findUnique({

@@ -31,8 +31,10 @@ export default function GradingScaleManager() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [bands, setBands] = useState<GradeBand[]>(INITIAL_BANDS);
+  const [editingScale, setEditingScale] = useState<GradingScale | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [deletingScaleId, setDeletingScaleId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -123,6 +125,76 @@ export default function GradingScaleManager() {
     setBands((current) => current.filter((_, bandIndex) => bandIndex !== index));
   }
 
+  function startEditing(scale: GradingScale) {
+    setEditingScale(scale);
+    setName(scale.name);
+    setDescription(scale.description ?? '');
+    setBands(
+      scale.gradeBands.map((band) => ({
+        ...band,
+        minimumPercent: band.minimumPercent.replace(/\.?0+$/, ''),
+        maximumPercent: band.maximumPercent.replace(/\.?0+$/, ''),
+      }))
+    );
+    setError('');
+    setSuccess('');
+    document
+      .getElementById('grading-scale-form')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function cancelEditing() {
+    setEditingScale(null);
+    setName('');
+    setDescription('');
+    setBands(INITIAL_BANDS.map((band) => ({ ...band })));
+    setError('');
+  }
+
+  async function deleteScale(scale: GradingScale) {
+    if (scale.assessmentCount > 0) {
+      setError(
+        'This grading scale cannot be deleted because academic assessments use it.'
+      );
+      return;
+    }
+
+    if (!window.confirm(`Delete the "${scale.name}" grading scale?`)) {
+      return;
+    }
+
+    setDeletingScaleId(scale.id);
+    setError('');
+    setSuccess('');
+
+    try {
+      const response = await fetch(
+        `/api/teacher/grading-scales?id=${scale.id}`,
+        { method: 'DELETE' }
+      );
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to delete grading scale.');
+      }
+
+      if (editingScale?.id === scale.id) {
+        cancelEditing();
+      }
+
+      setSuccess(data.message || 'Grading scale deleted successfully.');
+      await loadScales();
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'An unexpected error occurred while deleting the grading scale.'
+      );
+    } finally {
+      setDeletingScaleId(null);
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -162,9 +234,10 @@ export default function GradingScaleManager() {
 
     try {
       const response = await fetch('/api/teacher/grading-scales', {
-        method: 'POST',
+        method: editingScale ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...(editingScale ? { id: editingScale.id } : {}),
           name: name.trim(),
           description: description.trim(),
           gradeBands: normalizedBands,
@@ -177,7 +250,11 @@ export default function GradingScaleManager() {
         throw new Error(data.error || 'Failed to create grading scale.');
       }
 
-      setSuccess(data.message || 'Grading scale created successfully.');
+      setSuccess(
+        data.message ||
+          `Grading scale ${editingScale ? 'updated' : 'created'} successfully.`
+      );
+      setEditingScale(null);
       setName('');
       setDescription('');
       setBands(INITIAL_BANDS.map((band) => ({ ...band })));
@@ -194,10 +271,13 @@ export default function GradingScaleManager() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      <section
+        id="grading-scale-form"
+        className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
+      >
         <div className="mb-6">
           <h2 className="text-xl font-bold text-slate-800">
-            Create Grading Scale
+            {editingScale ? 'Edit Grading Scale' : 'Create Grading Scale'}
           </h2>
           <p className="mt-1 text-sm text-gray-500">
             Define percentage ranges and remarks used to calculate academic grades.
@@ -356,11 +436,27 @@ export default function GradingScaleManager() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || deletingScaleId !== null}
             className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {submitting ? 'Creating Grading Scale...' : 'Create Grading Scale'}
+            {submitting
+              ? editingScale
+                ? 'Saving Changes...'
+                : 'Creating Grading Scale...'
+              : editingScale
+                ? 'Save Changes'
+                : 'Create Grading Scale'}
           </button>
+          {editingScale && (
+            <button
+              type="button"
+              onClick={cancelEditing}
+              disabled={submitting}
+              className="ml-3 rounded-lg border border-gray-300 px-6 py-3 font-semibold text-slate-700 hover:bg-gray-50 disabled:opacity-50"
+            >
+              Cancel Edit
+            </button>
+          )}
         </form>
       </section>
 
@@ -402,9 +498,41 @@ export default function GradingScaleManager() {
                       {scale.description || 'No description provided.'}
                     </p>
                   </div>
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                    {scale.assessmentCount} assessment{scale.assessmentCount === 1 ? '' : 's'}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                      {scale.assessmentCount} assessment{scale.assessmentCount === 1 ? '' : 's'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => startEditing(scale)}
+                      disabled={submitting || deletingScaleId !== null}
+                      className="rounded-md border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void deleteScale(scale)}
+                      disabled={
+                        scale.assessmentCount > 0 ||
+                        submitting ||
+                        deletingScaleId !== null
+                      }
+                      title={
+                        scale.assessmentCount > 0
+                          ? 'Cannot delete a grading scale used by academic assessments.'
+                          : undefined
+                      }
+                      className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {deletingScaleId === scale.id ? 'Deleting...' : 'Delete'}
+                    </button>
+                    {scale.assessmentCount > 0 && (
+                      <span className="text-xs text-gray-500">
+                        Assessments linked
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto">
