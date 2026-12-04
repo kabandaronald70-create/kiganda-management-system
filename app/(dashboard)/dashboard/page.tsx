@@ -220,12 +220,12 @@ export default async function DashboardPage({
         <div className="bg-white p-6 rounded-lg shadow border-l-4 border-emerald-500">
           <h2 className="text-gray-500 font-semibold">Fees Collected</h2>
           <p className="text-3xl font-bold text-slate-800 mt-2">{feesCollectedLabel}</p>
-          <p className="text-xs text-gray-400 mt-1">Total recorded payments</p>
+          <p className="text-xs text-gray-600 mt-1">Total recorded payments</p>
         </div>
         <div className="bg-white p-6 rounded-lg shadow border-l-4 border-amber-500">
           <h2 className="text-gray-500 font-semibold">Outstanding Fees</h2>
           <p className="text-3xl font-bold text-slate-800 mt-2">{outstandingFeesLabel}</p>
-          <p className="text-xs text-gray-400 mt-1">Unpaid balances for active students</p>
+          <p className="text-xs text-gray-600 mt-1">Unpaid balances for active students</p>
         </div>
       </div>
 

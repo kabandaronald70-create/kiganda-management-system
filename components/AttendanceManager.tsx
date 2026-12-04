@@ -601,7 +601,7 @@ export default function AttendanceManager({
 
                         <td className="px-5 py-4 font-medium text-slate-800">
                           {student.firstName} {student.lastName}
-                          <span className="mt-1 block text-xs text-gray-400">
+                          <span className="mt-1 block text-xs text-gray-600">
                             Student ID: {student.id}
                           </span>
                         </td>

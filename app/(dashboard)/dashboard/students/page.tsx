@@ -79,7 +79,7 @@ export default async function StudentsPage() {
       header: 'Actions',
       render: (student: (typeof students)[number]) =>
         student.isArchived ? (
-          <span className="text-gray-400 text-sm">No actions</span>
+          <span className="text-gray-600 text-sm">No actions</span>
         ) : (
           <form
             action={async () => {

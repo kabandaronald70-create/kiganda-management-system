@@ -466,7 +466,7 @@ export default function FeeAssessmentsPage() {
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
 
-              <p className="mt-1 text-xs text-gray-400">
+              <p className="mt-1 text-xs text-gray-600">
                 Enter the full amount payable for the selected term.
               </p>
             </div>

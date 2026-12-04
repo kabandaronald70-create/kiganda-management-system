@@ -3,30 +3,40 @@ import { registerUser } from '@/lib/auth-actions';
 
 export default function RegisterPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100">
+    <main className="flex min-h-screen items-center justify-center bg-gray-100">
       <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
         <h1 className="text-2xl font-bold mb-6 text-center">
           Create an Account
         </h1>
         <form action={registerUser} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">
+            <label
+              htmlFor="register-email"
+              className="block text-sm font-medium text-gray-700"
+            >
               Email
             </label>
             <input
+              id="register-email"
               name="email"
               type="email"
+              autoComplete="email"
               required
               className="mt-1 block w-full border border-gray-300 rounded-md p-2"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">
+            <label
+              htmlFor="register-password"
+              className="block text-sm font-medium text-gray-700"
+            >
               Password
             </label>
             <input
+              id="register-password"
               name="password"
               type="password"
+              autoComplete="new-password"
               required
               className="mt-1 block w-full border border-gray-300 rounded-md p-2"
             />
@@ -40,11 +50,15 @@ export default function RegisterPage() {
         </form>
         <p className="mt-4 text-center text-sm text-gray-600">
           Already have an account?{' '}
-          <Link href="/login" className="text-blue-600 hover:underline">
+          <Link
+            href="/login"
+            prefetch={false}
+            className="text-blue-600 underline underline-offset-2 hover:text-blue-800"
+          >
             Login
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

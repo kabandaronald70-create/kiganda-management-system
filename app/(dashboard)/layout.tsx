@@ -19,7 +19,7 @@ export default async function DashboardLayout({
   return (
     <div className="flex min-h-screen bg-gray-50">
       <Sidebar role={role} />
-      <main className="flex-1 p-8">
+      <main className="flex-1 p-4 pt-16 md:p-8">
         {['admin', 'teacher', 'bursar'].includes(role) ? (
           <AcademicPeriodProvider>
             <AcademicPeriodSelector />
