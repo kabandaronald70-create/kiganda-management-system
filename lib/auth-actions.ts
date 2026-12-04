@@ -9,9 +9,12 @@ import { auth } from '@/auth';
 export async function registerUser(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
-  const role = formData.get('role') as string;
+  // Public registration is restricted to parent accounts.
+  // Staff and administrator roles must be assigned through
+  // an authorized administrative process.
+  const role = 'parent';
 
-  if (!email || !password || !role) {
+  if (!email || !password) {
     throw new Error('Missing fields');
   }
 
@@ -58,4 +61,5 @@ export async function archiveStudent(id: number) {
   }
 
   revalidatePath('/dashboard');
+  revalidatePath('/dashboard/students');
 }

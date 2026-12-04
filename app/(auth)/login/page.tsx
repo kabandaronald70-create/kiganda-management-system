@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -20,13 +19,12 @@ export default function LoginPage() {
     const password = formData.get('password') as string;
 
     try {
+      const { signIn } = await import('next-auth/react');
       const result = await signIn('credentials', {
         email,
         password,
         redirect: false,
       });
-
-      console.log('LOGIN RESULT:', result);
 
       if (result?.error) {
         setError('Invalid email or password');
@@ -35,42 +33,56 @@ export default function LoginPage() {
         // If login is successful, redirect to dashboard
         router.push('/dashboard');
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred. Please try again.');
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100">
+    <main className="flex min-h-screen items-center justify-center bg-gray-100">
       <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
         <h1 className="text-2xl font-bold mb-6 text-center">
           Login to Highway SS Management System
         </h1>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">
+            <label
+              htmlFor="login-email"
+              className="block text-sm font-medium text-gray-700"
+            >
               Email
             </label>
             <input
+              id="login-email"
               name="email"
               type="email"
+              autoComplete="email"
               required
               className="mt-1 block w-full border border-gray-300 rounded-md p-2"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">
+            <label
+              htmlFor="login-password"
+              className="block text-sm font-medium text-gray-700"
+            >
               Password
             </label>
             <input
+              id="login-password"
               name="password"
               type="password"
+              autoComplete="current-password"
               required
               className="mt-1 block w-full border border-gray-300 rounded-md p-2"
             />
           </div>
-          {error && <p className="text-red-500 text-sm">{error}</p>}
+          {error && (
+            <p role="alert" className="text-red-700 text-sm">
+              {error}
+            </p>
+          )}
           <button
             type="submit"
             disabled={isLoading}
@@ -81,11 +93,15 @@ export default function LoginPage() {
         </form>
         <p className="mt-4 text-center text-sm text-gray-600">
           Don&apos;t have an account?{' '}
-          <Link href="/register" className="text-blue-600 hover:underline">
+          <Link
+            href="/register"
+            prefetch={false}
+            className="text-blue-600 underline underline-offset-2 hover:text-blue-800"
+          >
             Register
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

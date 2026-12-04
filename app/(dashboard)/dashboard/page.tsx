@@ -1,7 +1,13 @@
 import type { Metadata } from 'next';
+import { auth } from '@/auth';
+import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
+import TeacherDashboard from '@/components/TeacherDashboard';
+import ParentDashboard from '@/components/ParentDashboard';
 import DataTable from '@/components/DataTable';
 import { prisma } from '@/lib/prisma';
-import { signOut } from '@/auth';
+import { Prisma } from '@/src/generated/prisma/client';
+
 import Link from 'next/link';
 import SuccessBanner from '@/components/SuccessBanner';
 import { archiveStudent } from '@/lib/auth-actions';
@@ -17,10 +23,98 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ success?: string }>;
 }) {
+  await connection();
+
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    redirect('/login');
+  }
+
+  const role = String(session.user.role ?? '').trim().toLowerCase();
+
+  if (role === 'teacher') {
+    const teacherId = Number(session.user.id);
+
+    if (!Number.isSafeInteger(teacherId) || teacherId <= 0) {
+      redirect('/login');
+    }
+
+    const assignments = await prisma.teacherAssignment.findMany({
+      where: { teacherId },
+      orderBy: [
+        { class: 'asc' },
+        { stream: 'asc' },
+        { subject: 'asc' },
+      ],
+      select: {
+        id: true,
+        class: true,
+        stream: true,
+        subject: true,
+        _count: {
+          select: { assessments: true },
+        },
+      },
+    });
+
+    const studentGroups = assignments.length > 0
+      ? await prisma.student.groupBy({
+          by: ['class', 'stream'],
+          where: {
+            isArchived: false,
+            OR: assignments.map((assignment) => ({
+              class: assignment.class,
+              stream: assignment.stream,
+            })),
+          },
+          _count: { _all: true },
+        })
+      : [];
+
+    const studentCounts = new Map(
+      studentGroups.map((group) => [
+        `${group.class}-${group.stream}`,
+        group._count._all,
+      ]),
+    );
+
+    const teacherAssignments = assignments.map((assignment) => ({
+      id: assignment.id,
+      class: assignment.class,
+      stream: assignment.stream,
+      subject: assignment.subject,
+      activeStudentCount:
+        studentCounts.get(`${assignment.class}-${assignment.stream}`) ?? 0,
+      assessmentCount: assignment._count.assessments,
+    }));
+
+    return <TeacherDashboard assignments={teacherAssignments} />;
+  }
+
+  if (role === 'parent') {
+    return <ParentDashboard />;
+  }
+
+  if (role === 'bursar') {
+    redirect('/dashboard/fees');
+  }
+
+  if (role !== 'admin') {
+    redirect('/login');
+  }
+
   const params = await searchParams;
   const showSuccess = params.success === 'true';
 
-  const [students, totalStudents] = await prisma.$transaction([
+  const [
+    students,
+    totalStudents,
+    activeStudents,
+    feeAssessments,
+    feePaymentTotals,
+    feesCollectedAggregate,
+  ] = await prisma.$transaction([
     prisma.student.findMany({
       where: { isArchived: false },
       orderBy: { id: 'desc' },
@@ -29,7 +123,61 @@ export default async function DashboardPage({
     prisma.student.count({
       where: { isArchived: false },
     }),
+    prisma.student.findMany({
+      where: { isArchived: false },
+      select: { id: true, class: true },
+    }),
+    prisma.feeAssessment.findMany({
+      select: { id: true, class: true, amountDue: true },
+    }),
+    prisma.feePayment.groupBy({
+      by: ['studentId', 'assessmentId'],
+      orderBy: [
+        { studentId: 'asc' },
+        { assessmentId: 'asc' },
+      ],
+      _sum: { amount: true },
+    }),
+    prisma.feePayment.aggregate({
+      _sum: { amount: true },
+    }),
   ]);
+
+  const feesCollected =
+    feesCollectedAggregate._sum.amount ?? new Prisma.Decimal(0);
+
+  const paidByStudentAssessment = new Map(
+    feePaymentTotals.map((payment) => [
+      `${payment.studentId}:${payment.assessmentId}`,
+      payment._sum?.amount ?? new Prisma.Decimal(0),
+    ]),
+  );
+
+  let outstandingFees = new Prisma.Decimal(0);
+
+  for (const student of activeStudents) {
+    for (const assessment of feeAssessments) {
+      if (assessment.class !== student.class) continue;
+
+      const amountPaid =
+        paidByStudentAssessment.get(`${student.id}:${assessment.id}`) ??
+        new Prisma.Decimal(0);
+
+      const balance = assessment.amountDue.minus(amountPaid);
+
+      if (balance.greaterThan(0)) {
+        outstandingFees = outstandingFees.plus(balance);
+      }
+    }
+  }
+
+  const formatUGX = (amount: Prisma.Decimal) =>
+    `UGX ${new Intl.NumberFormat('en-UG', {
+      maximumFractionDigits: 0,
+    }).format(amount.toNumber())}`;
+
+  const feesCollectedLabel = formatUGX(feesCollected);
+  const outstandingFeesLabel = formatUGX(outstandingFees);
 
   // FIX: Map the Prisma objects to plain objects to prevent hydration errors
   const plainStudents = students.map((s) => ({
@@ -71,13 +219,13 @@ export default async function DashboardPage({
         </div>
         <div className="bg-white p-6 rounded-lg shadow border-l-4 border-emerald-500">
           <h2 className="text-gray-500 font-semibold">Fees Collected</h2>
-          <p className="text-3xl font-bold text-slate-800 mt-2">UGX 12M</p>
-          <p className="text-xs text-gray-400 mt-1">(Pending DB integration)</p>
+          <p className="text-3xl font-bold text-slate-800 mt-2">{feesCollectedLabel}</p>
+          <p className="text-xs text-gray-600 mt-1">Total recorded payments</p>
         </div>
         <div className="bg-white p-6 rounded-lg shadow border-l-4 border-amber-500">
           <h2 className="text-gray-500 font-semibold">Outstanding Fees</h2>
-          <p className="text-3xl font-bold text-slate-800 mt-2">UGX 3.5M</p>
-          <p className="text-xs text-gray-400 mt-1">(Pending DB integration)</p>
+          <p className="text-3xl font-bold text-slate-800 mt-2">{outstandingFeesLabel}</p>
+          <p className="text-xs text-gray-600 mt-1">Unpaid balances for active students</p>
         </div>
       </div>
 
@@ -140,3 +288,7 @@ export default async function DashboardPage({
     </div>
   );
 }
+
+
+
+
