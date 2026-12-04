@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import EmptyState from '@/components/EmptyState';
 
 interface ParentPayment {
   id: number;
@@ -210,16 +211,11 @@ export default function ParentDashboard() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <h2 className="text-xl font-semibold text-slate-800">
-            No students linked to your account
-          </h2>
-          <p className="mx-auto mt-2 max-w-lg text-slate-600">
-            No student records are currently associated with your parent
-            account. Please contact the school administration to have your
-            child&apos;s record linked.
-          </p>
-        </div>
+        <EmptyState
+          headingLevel="h2"
+          title="No students linked to your account"
+          description="No student records are currently associated with your parent account. Please contact the school administration to have your child's record linked."
+        />
       </div>
     );
   }

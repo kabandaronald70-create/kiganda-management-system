@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://kiganda-management-system.vercel.app'),
   title: {
     default: 'Highway S.S Management System',
     template: '%s | Highway SMS',
@@ -15,9 +16,7 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: '/school-logo.ico',
-        width: 640,
-        height: 640,
+        url: '/school-hero.png',
         alt: 'Highway Secondary School Kiganda Logo',
       },
     ],

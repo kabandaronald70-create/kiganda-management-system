@@ -1,8 +1,9 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAcademicPeriod } from '@/components/AcademicPeriodProvider';
+import EmptyState from '@/components/EmptyState';
 
 interface TeacherAssignment {
   id: number;
@@ -207,15 +208,11 @@ export default function TeacherDashboard({
         )}
 
         {assignments.length === 0 ? (
-          <div className="rounded-lg border border-gray-200 bg-white p-8 text-center">
-            <h3 className="font-semibold text-slate-800">
-              No teaching assignments yet
-            </h3>
-            <p className="mt-2 text-sm text-gray-500">
-              Your assignments will appear here after an administrator
-              assigns you a class and subject.
-            </p>
-          </div>
+          <EmptyState
+            headingLevel="h3"
+            title="No teaching assignments yet"
+            description="Your assignments will appear here after an administrator assigns you a class and subject."
+          />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
             <table className="min-w-full divide-y divide-gray-200 text-left text-sm">

@@ -1,4 +1,4 @@
-﻿import 'dotenv/config';
+import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { PrismaClient, Prisma } from '../src/generated/prisma/index.js';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -62,11 +62,6 @@ function utcDate(dateString, hour = '00') {
   return new Date(`${dateString}T${hour}:00:00.000Z`);
 }
 
-function addDays(date, days) {
-  const result = new Date(date);
-  result.setUTCDate(result.getUTCDate() + days);
-  return result;
-}
 
 async function resolveAcademicPeriod(tx) {
   const years = await tx.academicYear.findMany({
