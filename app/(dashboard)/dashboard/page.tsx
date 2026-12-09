@@ -193,16 +193,16 @@ export default async function DashboardPage({
     <div className="space-y-8">
       {showSuccess && <SuccessBanner />}
 
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-3xl font-bold text-slate-800">Admin Dashboard</h1>
           <p className="text-slate-500">Welcome back, Administrator.</p>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex w-full gap-4 sm:w-auto">
           <Link
             href="/dashboard/students/new"
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+            className="w-full rounded-lg bg-blue-600 px-4 py-2 text-center font-semibold text-white transition hover:bg-blue-700 sm:w-auto"
           >
             + Add Student
           </Link>
@@ -210,7 +210,7 @@ export default async function DashboardPage({
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
         <div className="bg-white p-6 rounded-lg shadow border-l-4 border-blue-500">
           <h2 className="text-gray-500 font-semibold">Total Active Students</h2>
           <p className="text-3xl font-bold text-slate-800 mt-2">

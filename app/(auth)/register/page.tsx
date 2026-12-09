@@ -3,8 +3,8 @@ import { registerUser } from '@/lib/auth-actions';
 
 export default function RegisterPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-100">
-      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
+    <main className="flex min-h-screen items-center justify-center bg-gray-100 p-4">
+      <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-md sm:p-8">
         <h1 className="text-2xl font-bold mb-6 text-center">
           Create an Account
         </h1>

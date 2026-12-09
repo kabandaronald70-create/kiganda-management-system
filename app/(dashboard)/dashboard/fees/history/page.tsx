@@ -436,7 +436,7 @@ export default function FeeHistoryPage() {
         </form>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-gray-500">Matching Payments</p>
           <p className="mt-2 text-2xl font-bold text-slate-800">

@@ -58,6 +58,18 @@ export default function Sidebar({ role }: SidebarProps) {
     };
   }, [pathname]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+
+    window.addEventListener('keydown', closeOnEscape);
+
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isOpen]);
+
   const normalizedRole = role.trim().toLowerCase();
 
   const navLinks =
@@ -89,23 +101,33 @@ export default function Sidebar({ role }: SidebarProps) {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="Toggle navigation"
+        aria-label={isOpen ? 'Close navigation' : 'Open navigation'}
         aria-expanded={isOpen}
-        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-slate-800 text-white rounded"
+        aria-controls="primary-navigation"
+        className="fixed left-4 top-4 z-50 rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white shadow-md transition-colors hover:bg-slate-700 focus-visible:outline-white md:hidden"
       >
-        Menu
+        {isOpen ? 'Close' : 'Menu'}
       </button>
 
+      {isOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => setIsOpen(false)}
+          className="fixed inset-0 z-30 bg-slate-950/50 md:hidden"
+        />
+      )}
+
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-slate-800 text-white transform transition-transform duration-200 ease-in-out ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-72 max-w-[85vw] flex-col bg-slate-800 p-4 text-white shadow-xl transition-transform duration-200 ease-in-out md:sticky md:top-0 md:h-screen md:w-64 md:max-w-none md:shadow-none ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        } md:relative md:translate-x-0 min-h-screen p-4 flex flex-col`}
+        } md:translate-x-0`}
       >
         <div className="text-2xl font-bold mb-8 text-blue-400">
           Highway SMS
         </div>
 
-        <nav className="flex-1">
+        <nav id="primary-navigation" aria-label="Primary navigation" className="min-h-0 flex-1 overflow-y-auto">
           <ul className="space-y-2">
             {navLinks.map((link) => {
               const isActive = link.href === activeLinkHref;

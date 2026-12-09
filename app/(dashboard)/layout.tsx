@@ -17,9 +17,9 @@ export default async function DashboardLayout({
   const role = session?.user?.role ?? '';
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen min-w-0 bg-slate-50">
       <Sidebar role={role} />
-      <main className="flex-1 p-4 pt-16 md:p-8">
+      <main className="w-full min-w-0 flex-1 p-4 pt-16 sm:p-6 sm:pt-16 md:p-8">
         {['admin', 'teacher', 'bursar'].includes(role) ? (
           <AcademicPeriodProvider>
             <AcademicPeriodSelector />

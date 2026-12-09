@@ -15,7 +15,7 @@ export default function DashboardError({
   }, [error]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] bg-white rounded-lg shadow p-8 text-center">
+    <div className="flex min-h-[60vh] min-w-0 flex-col items-center justify-center rounded-lg bg-white p-5 text-center shadow sm:p-8">
       <h2 className="text-2xl font-bold text-red-600 mb-4">
         Something went wrong!
       </h2>
@@ -23,16 +23,17 @@ export default function DashboardError({
         We couldn&apos;t load the dashboard data. This might be a temporary
         database issue.
       </p>
-      <div className="flex gap-4">
+      <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4">
         <button
+          type="button"
           onClick={() => reset()}
-          className="bg-blue-600 text-white px-6 py-2 rounded font-semibold hover:bg-blue-700"
+          className="rounded bg-blue-600 px-6 py-2 font-semibold text-white hover:bg-blue-700"
         >
           Try Again
         </button>
         <Link
           href="/"
-          className="border px-6 py-2 rounded font-semibold hover:bg-gray-50"
+          className="rounded border border-gray-300 px-6 py-2 font-semibold hover:bg-gray-50"
         >
           Go Home
         </Link>

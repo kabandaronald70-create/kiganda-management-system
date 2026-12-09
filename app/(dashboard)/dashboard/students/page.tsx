@@ -118,7 +118,7 @@ export default async function StudentsPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
         <div className="rounded-lg border-l-4 border-blue-500 bg-white p-6 shadow">
           <h2 className="font-semibold text-gray-500">
             Total Students

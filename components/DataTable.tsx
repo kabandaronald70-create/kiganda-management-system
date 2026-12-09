@@ -18,7 +18,7 @@ export default function DataTable<T>({ data, columns }: DataTableProps<T>) {
             {columns.map((col, columnIndex) => (
               <th
                 key={`${String(col.key)}-${columnIndex}`}
-                className="px-6 py-3 font-semibold text-gray-900"
+                className="px-3 py-3 font-semibold text-gray-900 sm:px-6"
               >
                 {col.header}
               </th>
@@ -30,7 +30,7 @@ export default function DataTable<T>({ data, columns }: DataTableProps<T>) {
             <tr>
               <td
                 colSpan={columns.length}
-                className="px-6 py-8 text-center text-gray-500"
+                className="px-3 py-8 text-center text-gray-600 sm:px-6"
               >
                 No records found.
               </td>
@@ -39,7 +39,7 @@ export default function DataTable<T>({ data, columns }: DataTableProps<T>) {
             data.map((item, rowIndex) => (
               <tr key={rowIndex} className="hover:bg-gray-50 transition-colors">
                 {columns.map((col, columnIndex) => (
-                  <td key={`${String(col.key)}-${columnIndex}`} className="px-6 py-4 text-gray-700">
+                  <td key={`${String(col.key)}-${columnIndex}`} className="px-3 py-4 text-gray-700 sm:px-6">
                     {col.render ? col.render(item) : String(item[col.key])}
                   </td>
                 ))}
